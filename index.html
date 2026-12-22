@@ -615,10 +615,10 @@ function scheduleLabel(h){return h.frequency==='once'?'한 번':h.frequency==='w
 function animateUI(fn){let ticket=++transitionSeq,reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;if(!reduce&&document.startViewTransition&&!animating){try{animating=true;let t=document.startViewTransition(()=>{if(ticket===transitionSeq)fn()});t.finished.catch(()=>{}).finally(()=>animating=false);return}catch(e){animating=false}}fn()}
 function value(h,s){h=configured(h,s);return h.frequency==='once'?(h.completedAt&&s<h.completedAt?0:num(h.onceValue)):num(day(s).values[h.id])}
 function met(h,s){return value(h,s)>=configured(h,s).target}
-// Quantity goals contribute their completed fraction; completion remains binary.
+// Numeric goals contribute their completed fraction; completion remains binary.
 function score(s){
  const hs=recurring(s),total=hs.length,done=hs.filter(h=>met(h,s)).length;
- const progress=hs.reduce((sum,h)=>sum+(h.type==='quantity'?Math.min(1,value(h,s)/h.target):Number(met(h,s))),0);
+ const progress=hs.reduce((sum,h)=>sum+(['count','quantity','duration'].includes(h.type)?Math.min(1,value(h,s)/h.target):Number(met(h,s))),0);
  const rounded=total?Math.round(100*progress/total):0;
  return {total,done,pct:done===total?rounded:Math.min(99,rounded)};
 }
