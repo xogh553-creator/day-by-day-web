@@ -615,7 +615,13 @@ function scheduleLabel(h){return h.frequency==='once'?'한 번':h.frequency==='w
 function animateUI(fn){let ticket=++transitionSeq,reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;if(!reduce&&document.startViewTransition&&!animating){try{animating=true;let t=document.startViewTransition(()=>{if(ticket===transitionSeq)fn()});t.finished.catch(()=>{}).finally(()=>animating=false);return}catch(e){animating=false}}fn()}
 function value(h,s){h=configured(h,s);return h.frequency==='once'?(h.completedAt&&s<h.completedAt?0:num(h.onceValue)):num(day(s).values[h.id])}
 function met(h,s){return value(h,s)>=configured(h,s).target}
-function score(s){let hs=recurring(s),done=hs.filter(h=>met(h,s)).length;return{total:hs.length,done,pct:hs.length?Math.round(100*done/hs.length):0}}
+// Quantity goals contribute their completed fraction; completion remains binary.
+function score(s){
+ const hs=recurring(s),total=hs.length,done=hs.filter(h=>met(h,s)).length;
+ const progress=hs.reduce((sum,h)=>sum+(h.type==='quantity'?Math.min(1,value(h,s)/h.target):Number(met(h,s))),0);
+ const rounded=total?Math.round(100*progress/total):0;
+ return {total,done,pct:done===total?rounded:Math.min(99,rounded)};
+}
 function isActionable(h,s){h=configured(h,s);return s<=today()&&(h.frequency==='once'?(!h.end||s<h.end)&&h.start<=today():eligible(h,s))}
 function setValue(h,s,v){
  h=currentHabit(h);const config=configured(h,s);
@@ -656,7 +662,7 @@ function graphModel(h,dates){
  });
  const signatures=new Set(rows.filter(d=>d.active).map(d=>JSON.stringify([d.config?.type,d.config?.unit,d.target])));
  const normalized=!!h&&signatures.size>1;
- const data=rows.map(d=>({...d,v:normalized?100*d.raw/d.target:d.raw,hit:d.active&&d.raw>=d.target}));
+ const data=rows.map(d=>({...d,v:normalized?100*d.raw/d.target:d.raw,hit:d.active&&(h?d.raw>=d.target:score(d.s).done===score(d.s).total)}));
  const first=rows.find(d=>d.active)?.config||h;
  return {data,normalized,target:normalized||!h?100:first.target,unit:normalized||!h?'%':first.type==='check'?'일':first.unit,check:!!h&&!normalized&&first.type==='check'};
 }
@@ -690,8 +696,8 @@ function renderStats(){
  for(const w of ['월','화','수','목','금','토','일'])calendar.append(el('div','weekday',w));
  for(let i=0;i<(new Date(y,m,1).getDay()+6)%7;i++)calendar.append(el('div'));
  for(let i=1;i<=new Date(y,m+1,0).getDate();i++){
-  const s=dateKey(new Date(y,m,i)),q=score(s),button=btn('','calday'+(s===selected?' active':'')+(q.total&&q.pct===100?' pastfull':''),()=>setDate(s));button.append(el('b','',i));
-  if(s<=today()&&q.total){button.append(el('small','',q.pct+'%'));total++;sum+=q.pct;if(q.pct===100)perfect++}
+  const s=dateKey(new Date(y,m,i)),q=score(s),button=btn('','calday'+(s===selected?' active':'')+(q.total&&q.done===q.total?' pastfull':''),()=>setDate(s));button.append(el('b','',i));
+  if(s<=today()&&q.total){button.append(el('small','',q.pct+'%'));total++;sum+=q.pct;if(q.done===q.total)perfect++}
   else if(tasks(s).length)button.append(el('small','','•'));calendar.append(button);
  }
  $('monthSummary').textContent='평균 '+(total?Math.round(sum/total):0)+'% · 전체 달성 '+perfect+'일';
