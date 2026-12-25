@@ -2,7 +2,7 @@
 'use strict';
 const BASE=new URL('./',self.location.href);
 const CACHE_PREFIX='day-by-day-shell:'+BASE.pathname+':';
-const CACHE_NAME=CACHE_PREFIX+'da197fe52b1a0ebb';
+const CACHE_NAME=CACHE_PREFIX+'ec8b9d00a0979d6c';
 const SHELL=new URL('./',BASE).href;
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png','./icons/icon-180.png'];
 const STATIC_URLS=new Set(ASSETS.map(path=>new URL(path,BASE).href));
